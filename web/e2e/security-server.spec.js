@@ -148,10 +148,15 @@ test.describe('SecurityServer S2/S3/S6/S7/S15 — server thật', () => {
       expect(dialogs.some((m) => m.includes('đóng và thoát'))).toBe(true);
       await expect(page.locator('body')).toContainText('Đã đóng ứng dụng PDF Craft');
 
+      // Nhả connection trình duyệt để server.Shutdown không phải đợi
+      // keep-alive/in-flight connection — trên CI chậm điều này từng đẩy
+      // thời gian exit qua mốc 15s (ctx timeout của Shutdown).
+      await page.close();
+
       const exited = new Promise((resolve) => child.on('exit', (code) => resolve(code)));
       const code = await Promise.race([
         exited,
-        new Promise((_, rej) => setTimeout(() => rej(new Error('Server không thoát sau 15s')), 15000)),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('Server không thoát sau 30s')), 30000)),
       ]);
       expect(code).toBe(0);
     } finally {
