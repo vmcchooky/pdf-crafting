@@ -132,10 +132,12 @@ test.describe('SecurityServer S2/S3/S6/S7/S15 — server thật', () => {
     const { spawn } = require('child_process');
     const child = spawn('go', ['run', './cmd/pdfcraft', 'ui', '--port', '8904', '--no-browser'], {
       cwd: path.join(__dirname, '..', '..', 'go'),
-      stdio: 'ignore',
     });
+    const serverLog = [];
+    child.stdout.on('data', (d) => serverLog.push(d.toString()));
+    child.stderr.on('data', (d) => serverLog.push(d.toString()));
     try {
-      await waitForServer(APP_8904, 90000);
+      await waitForServer(APP_8904 + '/', 90000);
 
       const dialogs = [];
       page.on('dialog', async (d) => {
@@ -143,10 +145,17 @@ test.describe('SecurityServer S2/S3/S6/S7/S15 — server thật', () => {
         await d.accept();
       });
       await page.goto(APP_8904 + '/');
+      // Chặn response để biết status thật của POST shutdown (UI hiện thông
+      // báo kể cả khi server từ chối — không được dùng nó làm bằng chứng).
+      const shutdownResponses = [];
+      page.on('response', (res) => {
+        if (res.url().endsWith('/api/shutdown')) shutdownResponses.push(res.status());
+      });
       await page.locator('#btnQuitApp').click();
 
       expect(dialogs.some((m) => m.includes('đóng và thoát'))).toBe(true);
       await expect(page.locator('body')).toContainText('Đã đóng ứng dụng PDF Craft');
+      await expect.poll(() => shutdownResponses[0], { timeout: 10000 }).toBe(202);
 
       // Nhả connection trình duyệt để server.Shutdown không phải đợi
       // keep-alive/in-flight connection — trên CI chậm điều này từng đẩy
@@ -156,7 +165,7 @@ test.describe('SecurityServer S2/S3/S6/S7/S15 — server thật', () => {
       const exited = new Promise((resolve) => child.on('exit', (code) => resolve(code)));
       const code = await Promise.race([
         exited,
-        new Promise((_, rej) => setTimeout(() => rej(new Error('Server không thoát sau 30s')), 30000)),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('Server không thoát sau 30s; log server: ' + serverLog.join('').slice(-1500))), 30000)),
       ]);
       expect(code).toBe(0);
     } finally {
