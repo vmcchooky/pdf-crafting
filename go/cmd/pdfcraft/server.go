@@ -864,6 +864,7 @@ func runUI(args []string, initialFile string) {
 	}
 
 	desiredPort := 8080
+	noBrowser := false
 	for i := 0; i < len(args); i++ {
 		if args[i] == "-p" || args[i] == "--port" {
 			if i+1 < len(args) {
@@ -871,6 +872,10 @@ func runUI(args []string, initialFile string) {
 					desiredPort = p
 				}
 			}
+		}
+		// Dùng cho e2e/CI và môi trường không có GUI: không tự mở trình duyệt.
+		if args[i] == "--no-browser" {
+			noBrowser = true
 		}
 	}
 
@@ -918,7 +923,11 @@ func runUI(args []string, initialFile string) {
 	if filePath := getInitialFile(); filePath != "" {
 		fmt.Printf("  [✓] Đang nạp tệp PDF: %s\n", filepath.Base(filePath))
 	}
-	fmt.Println("  [✓] Đang tự động mở trình duyệt web của bạn...")
+	if noBrowser {
+		fmt.Println("  [✓] Chế độ --no-browser: không tự mở trình duyệt.")
+	} else {
+		fmt.Println("  [✓] Đang tự động mở trình duyệt web của bạn...")
+	}
 	fmt.Println("")
 	fmt.Println("  • Lưu ý: Hãy giữ cửa sổ này trong khi bạn đang sử dụng phần mềm.")
 	fmt.Println("  • Bạn có thể thu nhỏ (minimize) cửa sổ này xuống thanh Taskbar.")
@@ -952,11 +961,13 @@ func runUI(args []string, initialFile string) {
 		}
 	}()
 
-	// Tự động mở trình duyệt sau khi server khởi động
-	go func() {
-		time.Sleep(400 * time.Millisecond)
-		openBrowser(url)
-	}()
+	// Tự động mở trình duyệt sau khi server khởi động (trừ khi --no-browser)
+	if !noBrowser {
+		go func() {
+			time.Sleep(400 * time.Millisecond)
+			openBrowser(url)
+		}()
+	}
 
 	// Chạy server trong goroutine; main select giữa lỗi serve và tín hiệu tắt.
 	serveErr := make(chan error, 1)

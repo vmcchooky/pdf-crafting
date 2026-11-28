@@ -69,7 +69,7 @@ func printUsage() {
 	fmt.Println("  watermark <tệp.pdf> --text <chữ> [--pages <1,2>] [--font-size 48] [--rotation 45] [--opacity 0.3] [-o <đích>]  Đóng dấu chìm")
 	fmt.Println("  compress <tệp.pdf> [<tệp2.pdf> ...] [-o <đích> | -d <thư_mục>]  Tối ưu giảm dung lượng không mất dữ liệu")
 	fmt.Println("  convert <a.docx> <b.xlsx> [...] [-d <thư_mục>] [--engine <soffice>]  Chuyển Office sang PDF hàng loạt")
-	fmt.Println("  ui      [-p <cổng, mặc định 8080>] [tệp.pdf]  Khởi chạy Giao diện Web UI kéo thả mượt mà")
+	fmt.Println("  ui      [-p <cổng, mặc định 8080>] [--no-browser] [tệp.pdf]  Khởi chạy Giao diện Web UI kéo thả mượt mà")
 	fmt.Println("  open    <tệp.pdf>                             Khởi chạy Web UI và nạp ngay tệp PDF chỉ định")
 	fmt.Println("  version                                       Xem phiên bản và thông tin build")
 	fmt.Println("  register-menu                                 Đăng ký PDF Craft vào Menu chuột phải Windows")

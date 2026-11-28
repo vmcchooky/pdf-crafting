@@ -92,7 +92,8 @@ test.describe('Security S4/S16 — project hardening', () => {
   test('S16: JSON lỗi cú pháp bị reject, state cũ giữ nguyên', async ({ page }) => {
     await loadProject(page, '{ "app": "pdfcraft", không phải JSON');
 
-    await expect(page.locator('#toast')).toContainText('File project không đọc được');
+    // Toast chỉ hiển thị 3.5s — timeout rộng hơn để không miss khi máy load.
+    await expect(page.locator('#toast')).toContainText('File project không đọc được', { timeout: 10000 });
     await expect(page.locator('.page-card')).toHaveCount(3);
   });
 

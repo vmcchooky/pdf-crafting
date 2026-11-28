@@ -113,6 +113,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
       - run: |
           node --check web/app.js
           node --check web/utils.js
