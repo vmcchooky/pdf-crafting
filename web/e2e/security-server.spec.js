@@ -145,6 +145,10 @@ test.describe('SecurityServer S2/S3/S6/S7/S15 — server thật', () => {
     await binReady;
     const { spawn } = require('child_process');
     const child = spawn(SERVER_BIN, ['ui', '--port', '8904', '--no-browser']);
+    // Gắn listener exit NGAY SAU spawn: server thoát rất nhanh sau POST
+    // (Shutdown xong in "Đã tắt..." rồi return) — nếu gắn muộn (sau poll 202
+    // + page.close) event exit đã bắn xong và promise không bao giờ resolve.
+    const exited = new Promise((resolve) => child.once('exit', (code) => resolve(code)));
     const serverLog = [];
     child.stdout.on('data', (d) => serverLog.push(d.toString()));
     child.stderr.on('data', (d) => serverLog.push(d.toString()));
@@ -170,11 +174,9 @@ test.describe('SecurityServer S2/S3/S6/S7/S15 — server thật', () => {
       await expect.poll(() => shutdownResponses[0], { timeout: 10000 }).toBe(202);
 
       // Nhả connection trình duyệt để server.Shutdown không phải đợi
-      // keep-alive/in-flight connection — trên CI chậm điều này từng đẩy
-      // thời gian exit qua mốc 15s (ctx timeout của Shutdown).
+      // keep-alive/in-flight connection.
       await page.close();
 
-      const exited = new Promise((resolve) => child.on('exit', (code) => resolve(code)));
       const code = await Promise.race([
         exited,
         new Promise((_, rej) => setTimeout(() => rej(new Error('Server không thoát sau 30s; log server: ' + serverLog.join('').slice(-1500))), 30000)),
