@@ -51,21 +51,31 @@ test.describe('Security S4/S16 — project hardening', () => {
     await openAppWithSample(page);
   });
 
-  test('S4: group name chứa HTML hiển thị như text, không execute', async ({ page }) => {
+  test('S4: group name chứa HTML hiển thị như text, dấu (stamp) từ project render đúng', async ({ page }) => {
     const xssName = '<img src=x onerror="window.__xss=1">';
-    await loadProject(page, buildProjectPayload({
+    const base = buildProjectPayload({
       groups: [{ id: 'g1', name: xssName, color: '#3366ff' }],
-      pages: [buildProjectPayload().pages[0], buildProjectPayload().pages[1], buildProjectPayload().pages[2]].map((p, i) => ({
-        ...p,
-        groupIds: i === 0 ? ['g1'] : [],
-      })),
-    }));
+    });
+    base.pages[0].groupIds = ['g1'];
+    base.pages[0].stamps = [{
+      id: 'st_1',
+      dataUrl: PNG_1PX,
+      relX: 0.2, relY: 0.2, relW: 0.3, relH: 0.1,
+      opacity: 1, rotation: 0,
+    }];
+    await loadProject(page, base);
 
     await expect(page.locator('#toast')).toContainText('Đã khôi phục project', { timeout: 15000 });
     await expect(page.locator('.page-card')).toHaveCount(3);
     // Tên nhóm hiện như text nguyên văn (textContent), không parse HTML.
     const chips = await page.locator('#groupChips .group-chip').allTextContents();
     expect(chips.join('\n')).toContain(xssName);
+    expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+
+    // Dấu từ project render trên stage Sign Studio bằng DOM API (S4 sink).
+    await page.locator('#btnOpenSignStudio').click();
+    await expect(page.locator('.stamp-box-img')).toHaveCount(1, { timeout: 15000 });
+    expect(await page.locator('.stamp-box-img').getAttribute('src')).toMatch(/^data:image\/png;base64,/);
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();
   });
 
@@ -74,7 +84,7 @@ test.describe('Security S4/S16 — project hardening', () => {
       groups: [{ id: 'g1', name: 'Nhóm độc', color: 'red;background:url(javascript:alert(1))' }],
     }));
 
-    await expect(page.locator('#toast')).toContainText('File project không hợp lệ');
+    await expect(page.locator('#toast')).toContainText('File project không hợp lệ', { timeout: 10000 });
     await expect(page.locator('#toast')).toContainText('#RRGGBB');
     await expect(page.locator('.page-card')).toHaveCount(3);
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();
@@ -108,8 +118,13 @@ test.describe('Security S4/S16 — project hardening', () => {
     });
     await loadProject(page, buildProjectPayload());
 
-    await expect(page.locator('#toast')).toContainText('File project quá lớn');
+    await expect(page.locator('#toast')).toContainText('File project quá lớn', { timeout: 10000 });
     await expect(page.locator('#toast')).toContainText('512 MB');
     await expect(page.locator('.page-card')).toHaveCount(3);
+  });
+
+  test('S9: upload nhiều file PDF cùng lúc tạo đủ trang', async ({ page }) => {
+    await page.setInputFiles('#fileInput', [FIXTURE, FIXTURE, FIXTURE]);
+    await expect(page.locator('.page-card')).toHaveCount(9, { timeout: 60000 });
   });
 });

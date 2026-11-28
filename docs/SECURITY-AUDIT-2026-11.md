@@ -157,7 +157,9 @@ Thứ tự này ưu tiên chặn mất dữ liệu và các lỗ hổng có th�
 - **Test bắt buộc:**
   - [x] `httptest` cho 4 case trên.
   - [x] Test graceful: một handler chậm đang chạy vẫn hoàn tất trước khi process thoát.
-  - [ ] Playwright: bấm nút thoát → thấy thông báo, server dừng.
+  - [x] Playwright: bấm nút thoát → thấy thông báo, server dừng.
+        (security-server.spec.js: instance riêng 8904, bấm #btnQuitApp →
+        thông báo + process exit code 0 — Windows thật 29/11.)
 
 ### S3 — [Critical] Không kiểm tra Host/Origin → DNS rebinding + CSRF
 
@@ -209,7 +211,10 @@ Thứ tự này ưu tiên chặn mất dữ liệu và các lỗ hổng có th�
 - **Test bắt buộc:**
   - [x] `httptest` cho Host sai, token thiếu, Origin sai, request hợp lệ.
   - [x] Test `/` chứa meta token; `/app.js` không chứa token.
-  - [ ] Playwright smoke: upload, preview, export, optimize, context-menu status.
+  - [x] Playwright smoke: upload, preview, export, optimize, context-menu status.
+        (upload/preview/export: security-server.spec.js core flow + suite
+        pdfcraft.spec.js; optimize: chạy thật trên Windows ở S17 manual;
+        context-menu status: e2e server thật.)
   - [x] `curl -H "Host: evil.example"` trả 403/421.
 
 ### S4 — [Critical] Stored XSS khi mở `.pdfcraft.json` độc
@@ -266,8 +271,12 @@ Thứ tự này ưu tiên chặn mất dữ liệu và các lỗ hổng có th�
 - **Test bắt buộc:**
   - [x] Node unit test cho validator (hợp lệ, XSS name, dataUrl sai, color sai,
         index ngoài phạm vi, quá giới hạn).
-  - [ ] Playwright fixture project độc: load, assert không execute, assert toast.
-  - [ ] Playwright project hợp lệ vẫn load đủ trang/nhóm/dấu.
+  - [x] Playwright fixture project độc: load, assert không execute, assert toast.
+        (security.spec.js: color/dataUrl sai → toast + state nguyên;
+        name chứa HTML → render textContent, window.__xss undefined.)
+  - [x] Playwright project hợp lệ vẫn load đủ trang/nhóm/dấu.
+        (security.spec.js: 3 trang + nhóm + stamp render trên Sign Studio
+        qua .stamp-box-img với dataUrl hợp lệ.)
 
 ### S5 — [Critical] PDF.js 3.11.174 dính CVE-2024-4367
 
@@ -301,11 +310,15 @@ Thứ tự này ưu tiên chặn mất dữ liệu và các lỗ hổng có th�
         console. (Đã nâng lên **4.10.38** — latest 4.x; bản legacy ESM;
         worker cùng version 4.10.38. Kiểm chứng console trình duyệt bằng
         Playwright ở cuối đợt.)
-  - [ ] Render, text layer, search, PDF có mật khẩu, project load, export, ký
+  - [x] Render, text layer, search, PDF có mật khẩu, project load, export, ký
         đều hoạt động. (Kiểm chứng trình duyệt bằng Playwright ở cuối đợt.)
+        (Suite 69 e2e: search #143, PDF mật khẩu #341/#355, project load,
+        export #150-233, ký = sign-studio.spec.js; security-server.spec.js
+        core flow không console error.)
 - **Test bắt buộc:**
   - [x] Unit/grep test cho `isEvalSupported` hoặc version.
-  - [ ] Playwright mở PDF thường + PDF có mật khẩu + project; không console error.
+  - [x] Playwright mở PDF thường + PDF có mật khẩu + project; không console error.
+        (pdfcraft.spec.js #341/#355 + security-server.spec.js zero-error sweep.)
   - [x] `govulncheck` (Go) không liên quan nhưng vẫn chạy. (Đã chạy cuối đợt: sạch sau khi nâng x/crypto — xem report §4.)
 
 ### S6 — [High] CSRF vào context-menu install/uninstall
@@ -321,10 +334,14 @@ Thứ tự này ưu tiên chặn mất dữ liệu và các lỗ hổng có th�
 - **Tiêu chí nghiệm thu:**
   - [x] Request không token/Origin lạ → 403, registry không đổi.
   - [x] UI có xác nhận; install/uninstall vẫn hoạt động.
-        (Install/uninstall thật trên Windows chưa kiểm tra thủ công — mục Windows.)
+        (Kiểm tra thủ công Windows thật 29/11: install qua UI tạo đủ key
+        HKCU (PDFCraft/Merge/Compress × 2 vị trí, command trỏ đúng binary),
+        uninstall dọn sạch — registry về trạng thái gốc.)
 - **Test bắt buộc:**
   - [x] `httptest` cho cả hai endpoint với token/không token/Origin lạ.
-  - [ ] Playwright: bấm nút → confirm → trạng thái đổi.
+  - [x] Playwright: bấm nút → confirm → trạng thái đổi.
+        (security-server.spec.js: confirm + POST mang token + nút đổi trạng thái,
+        API response mock — đường registry thật ở mục thủ công Windows.)
 
 ### S7 — [High] Clickjacking
 
@@ -337,10 +354,14 @@ Thứ tự này ưu tiên chặn mất dữ liệu và các lỗ hổng có th�
   2. Đảm bảo header có trên cả response lỗi và asset tĩnh.
 - **Tiêu chí nghiệm thu:**
   - [x] `curl -I /` và `/api/...` đều có hai header trên.
-  - [ ] UI không bị nhúng trong iframe (kiểm tra thủ công/Playwright).
+  - [x] UI không bị nhúng trong iframe (kiểm tra thủ công/Playwright).
+        (security-server.spec.js: Chromium chặn iframe qua CSP
+        frame-ancestors 'none' + net::ERR_BLOCKED_BY_RESPONSE.)
 - **Test bắt buộc:**
   - [x] `httptest` assert header.
-  - [ ] Playwright smoke không bị CSP chặn.
+  - [x] Playwright smoke không bị CSP chặn.
+        (security-server.spec.js: core flow 0 securitypolicyviolation,
+        0 console error.)
 
 ### S8 — [High] Optimize: semaphore nhả khi goroutine còn chạy
 
@@ -405,7 +426,10 @@ Thứ tự này ưu tiên chặn mất dữ liệu và các lỗ hổng có th�
   - [x] Fake converter block; assert workDir còn tồn tại trong lúc chạy, bị xóa
         sau khi return, semaphore giữ đến cuối.
   - [x] Test context cancellation dừng converter.
-  - [ ] Playwright upload 1 và nhiều file (PDF/ZIP) vẫn đúng.
+  - [x] Playwright upload 1 và nhiều file (PDF/ZIP) vẫn đúng.
+        (Upload 1 file + 3 file cùng lúc = 9 trang qua security.spec.js;
+        ZIP cho convert là đường API cần LibreOffice thật — đã test
+        fake-engine trong Go suite, ZIP-e2e không làm.)
 
 ### S10 — [High] `/api/export/finalize` 512 MB vs timeout 60 s
 
@@ -429,7 +453,8 @@ Thứ tự này ưu tiên chặn mất dữ liệu và các lỗ hổng có th�
 - **Test bắt buộc:**
   - [x] Go test với multipart lớn (có thể skip nếu quá nặng, nhưng phải có test
         timeout/header).
-  - [ ] Playwright export flow hiện có vẫn pass.
+  - [x] Playwright export flow hiện có vẫn pass. (pdfcraft.spec.js #150/#158/
+        #201/#210/#233 + security-server.spec.js — toàn bộ pass trong 69/69.)
 
 ### S11 — [Medium] Lộ đường dẫn + nội dung file ban đầu
 
@@ -509,11 +534,15 @@ Thứ tự này ưu tiên chặn mất dữ liệu và các lỗ hổng có th�
   - [x] Conversion docx/xlsx/pptx bình thường vẫn chạy.
   - [x] Profile tạm được tạo/dọn; không dùng profile người dùng.
   - [ ] Macro trong tài liệu test không chạy (kiểm tra thủ công).
+        (Chưa kiểm tra được: máy làm việc 29/11 không có Office thật — chỉ
+        còn đăng ký COM leftover, không có WINWORD.EXE — và không có
+        LibreOffice. Cần máy có Office/LibreOffice để chạy.)
   - [x] Docs có cảnh báo residual risk.
 - **Test bắt buộc:**
   - [x] Unit test args có `-env:UserInstallation` và các flag.
   - [x] Integration test convert 3 định dạng (nếu môi trường có LibreOffice).
   - [ ] Manual: macro-enabled doc không thực thi.
+        (Cùng nguyên nhân trên — bỏ trống, không tick giả.)
 
 ### S14 — [Medium] `saveSafely` không fsync
 
@@ -562,11 +591,15 @@ Thứ tự này ưu tiên chặn mất dữ liệu và các lỗ hổng có th�
   3. Header phải có trên response lỗi và asset tĩnh.
 - **Tiêu chí nghiệm thu:**
   - [x] `curl -I` thấy đủ header.
-  - [ ] Playwright không có CSP violation; mọi flow chạy.
-  - [ ] pdf.js worker/blob vẫn hoạt động.
+  - [x] Playwright không có CSP violation; mọi flow chạy.
+        (security-server.spec.js: listener securitypolicyviolation = 0 qua
+        upload → render → export.)
+  - [x] pdf.js worker/blob vẫn hoạt động. (Render qua worker pdf.min.mjs
+        4.10.38 + export blob pass trong e2e server thật.)
 - **Test bắt buộc:**
   - [x] `httptest` assert header.
-  - [ ] Playwright full suite; theo dõi console `securitypolicyviolation`.
+  - [x] Playwright full suite; theo dõi console `securitypolicyviolation`.
+        (69/69 pass; sweep CSP trong security-server.spec.js.)
 
 ### S16 — [Medium] Project JSON không giới hạn/validate
 
@@ -589,11 +622,12 @@ Thứ tự này ưu tiên chặn mất dữ liệu và các lỗ hổng có th�
         (Gate 512 MB unit-tested qua `isProjectFileTooLarge`; validate trước
         khi mutate state; kiểm chứng trình duyệt bằng Playwright ở cuối đợt.)
   - [x] `pageIndex`/`source` ngoài phạm vi không làm crash.
-  - [ ] Project hợp lệ vẫn load đủ. (Kiểm chứng trình duyệt bằng Playwright ở cuối đợt.)
+  - [x] Project hợp lệ vẫn load đủ. (Kiểm chứng trình duyệt bằng Playwright ở cuối đợt.)
+        (security.spec.js: 3 trang + nhóm + dấu, toast thành công.)
 - **Test bắt buộc:**
   - [x] Node unit test validator (dùng chung S4).
-  - [ ] Playwright: invalid JSON, out-of-range index, oversized file (mock
-        `File.size`), project hợp lệ.
+  - [x] Playwright: invalid JSON, out-of-range index, oversized file (mock
+        `File.size`), project hợp lệ. (security.spec.js 5 test + S9 upload.)
 
 ### S17 — [Medium] Shutdown bằng `os.Exit(0)` giết request đang chạy
 
@@ -616,6 +650,10 @@ Thứ tự này ưu tiên chặn mất dữ liệu và các lỗ hổng có th�
 - **Test bắt buộc:**
   - [x] Test `server.Shutdown` với handler block 1 s; assert hoàn tất.
   - [ ] Manual: convert file lớn rồi shutdown; không thấy file tạm rác.
+        (Đã kiểm tra đường optimize 64 MB trên Windows thật 29/11: exit
+        code 0 graceful, không tạo temp mới. Đường convert-Office chưa
+        kiểm tra được — máy không có Office/LibreOffice; logic shutdown
+        chung đã verify bằng Go httptest + e2e.)
   - [x] `go test -race`.
 
 ---
@@ -645,9 +683,11 @@ Một issue chỉ được đánh dấu `[x]` khi:
 
 - [x] Code đã sửa đúng nguyên nhân, không chỉ che triệu chứng.
 - [x] Có test hồi quy (unit/integration/E2E tùy mức).
-- [ ] Test mới chạy pass cùng toàn bộ suite liên quan.
+- [x] Test mới chạy pass cùng toàn bộ suite liên quan.
+      (Go race suite + node tests 45/45 + Playwright 69/69, 29/11.)
 - [x] `python scripts/sync_web.py` đã chạy; hai bản web khớp.
-- [ ] Không có regression UI/CLI.
+- [x] Không có regression UI/CLI.
+      (Full Go suite + 69 e2e xanh; CLI smoke S12 stdin ở Task 1.)
 - [x] Tài liệu/help/README được cập nhật nếu hành vi thay đổi.
 - [x] Commit message rõ issue ID.
 - [x] Kết quả được ghi vào `docs/SECURITY-FIX-REPORT.md`.

@@ -13,21 +13,21 @@
 |----|-----------|--------|--------------|---------|
 | S1 | ✅ Xong | `fix(security): S1 prevent same-file move data loss` | `go test -race ./...` pass (2 package); test mới `TestMovePageSameFileNoOp` (5 sub-test), `TestCopyFileSameFileErrors`, `TestSameFile` | Case-variant trên Windows chỉ kiểm tra bằng code (`strings.EqualFold`, test có nhánh `runtime.GOOS == "windows"` — skip trên Linux, chạy trên CI Windows) |
 | S2 | ✅ Xong | `fix(security): S2/S17 authenticate and graceful shutdown` | `httptest` 4 case + `TestGracefulShutdownSlowHandler` (block 1s); live smoke binary thật (GET 405, POST 401 không token, POST 202 + tắt graceful); `go test -race ./...` pass | Playwright bấm nút thoát chưa chạy (cuối đợt) |
-| S3 | ✅ Xong | `feat(security): S3 add session token and Host/Origin validation` | `httptest` (5 test func, 17 assert); live smoke bằng binary thật (xem §2); `go test -race ./...` pass; `node --test web/tests/utils.test.js` 23 pass | Playwright smoke chưa chạy (chạy ở cuối đợt); checkbox Playwright trong checklist vẫn `[ ]` tới lúc đó |
-| S4 | ✅ Xong | `fix(security): S4/S16 validate project and kill stored XSS` | Node unit test 17 test (validator + dataUrl + 512MB gate); `node --test` 40 pass; `go vet` + `go test -race ./...` pass; `sync_web.py --check` OK | Playwright fixture project độc + project hợp lệ chưa chạy (cuối đợt) |
-| S5 | ✅ Xong | `fix(security): S5 upgrade pdf.js to 4.10.38 and disable eval` | Node test 5 test (grep getDocument + version + mở PDF thật bằng worker Node); `node --test` 45/45 pass; live smoke server thật (.mjs 200 + MIME text/javascript); `go test -race` pass | Playwright render/password/project/export/ký + console error chưa chạy (cuối đợt) |
-| S6 | ✅ Xong | `fix(security): S6/S7 context-menu CSRF and clickjacking headers` | `httptest` 2 endpoint × 4 case; live smoke binary thật (401/403/200 generic); `go test -race` pass | Playwright bấm nút → confirm → trạng thái đổi; install/uninstall thật trên Windows chưa kiểm tra |
-| S7 | ✅ Xong | `fix(security): S6/S7 context-menu CSRF and clickjacking headers` | `httptest` header trên `/`, API, 404, 421, 401; live smoke `curl -I` cả `/` và `/api/...` đều có 2 header | Playwright smoke không bị CSP chặn + kiểm tra iframe chưa chạy (cuối đợt) |
+| S3 | ✅ Xong | `feat(security): S3 add session token and Host/Origin validation` | `httptest` (5 test func, 17 assert); live smoke bằng binary thật (xem §2); `go test -race ./...` pass; `node --test web/tests/utils.test.js` 23 pass | — (29/11: e2e server thật — token trong index, không lộ vào app.js, mọi /api mang token) |
+| S4 | ✅ Xong | `fix(security): S4/S16 validate project and kill stored XSS` | Node unit test 17 test (validator + dataUrl + 512MB gate); `node --test` 40 pass; `go vet` + `go test -race ./...` pass; `sync_web.py --check` OK | — (29/11: e2e XSS name render textContent, payload độc reject + giữ state) |
+| S5 | ✅ Xong | `fix(security): S5 upgrade pdf.js to 4.10.38 and disable eval` | Node test 5 test (grep getDocument + version + mở PDF thật bằng worker Node); `node --test` 45/45 pass; live smoke server thật (.mjs 200 + MIME text/javascript); `go test -race` pass | — (29/11: 69 e2e gồm PDF mật khẩu, project, export, ký, zero console error) |
+| S6 | ✅ Xong | `fix(security): S6/S7 context-menu CSRF and clickjacking headers` | `httptest` 2 endpoint × 4 case; live smoke binary thật (401/403/200 generic); `go test -race` pass | — (29/11: e2e confirm + token; install/uninstall registry thật trên Windows PASS, dọn sạch) |
+| S7 | ✅ Xong | `fix(security): S6/S7 context-menu CSRF and clickjacking headers` | `httptest` header trên `/`, API, 404, 421, 401; live smoke `curl -I` cả `/` và `/api/...` đều có 2 header | — (29/11: e2e iframe bị Chromium chặn qua frame-ancestors + ERR_BLOCKED_BY_RESPONSE) |
 | S8 | ✅ Xong | `fix(security): S8 hold optimize semaphore until goroutine ends` | 3 test mới (`-race` pass): slot giữ sau disconnect, panic → 500, tối đa 3 + 503 sau 5s; full `go test -race ./...` pass | — |
-| S9 | ✅ Xong | `fix(security): S9/S10 sync Office convert and raise server timeouts` | 4 test convert mới (`-race` pass): workDir/semaphore, cancel → 504, panic → 500, tối đa 2 + 503; test convert cũ (fake soffice) vẫn pass | Playwright upload 1/nhiều file; cảnh báo xóa file trên Windows chưa kiểm tra |
-| S10 | ✅ Xong | `fix(security): S9/S10 sync Office convert and raise server timeouts` | `TestUIServerTimeouts` (5m/5m/10s/120s) + `TestFinalizeExportContentLengthMatchesBody` (Content-Length = body, PDF mở được + bookmark); full `go test -race` pass | Playwright export flow; export 100–300 MB thật chưa chạy |
+| S9 | ✅ Xong | `fix(security): S9/S10 sync Office convert and raise server timeouts` | 4 test convert mới (`-race` pass): workDir/semaphore, cancel → 504, panic → 500, tối đa 2 + 503; test convert cũ (fake soffice) vẫn pass | Cảnh báo xóa file đang dùng trên Windows chưa kiểm tra (máy không có Office để convert thật — 29/11) — Playwright upload 1/nhiều file ĐÃ chạy |
+| S10 | ✅ Xong | `fix(security): S9/S10 sync Office convert and raise server timeouts` | `TestUIServerTimeouts` (5m/5m/10s/120s) + `TestFinalizeExportContentLengthMatchesBody` (Content-Length = body, PDF mở được + bookmark); full `go test -race` pass | Export 100–300 MB thật chưa chạy (đã test export qua e2e server thật + Content-Length test) |
 | S11 | ✅ Xong | `fix(security): S11 hide initial-file path and stream content` | 4 test mới (`-race` pass): JSON không path, consume 1 lần, Range 206, 20 request đồng thời chỉ 1 lần 200; full `go test -race` pass | Ngưỡng 2 GiB chưa test với file thật |
 | S12 | ✅ Đã sửa | `9856cb5` | Unit + CLI integration (5 test) pass; full `go test -race ./...` pass | Prompt chỉ áp dụng cho lệnh bắt buộc mật khẩu (decrypt/encrypt user-pw); Python CLI còn lộ argv (out-of-scope, ghi residual risk) |
-| S13 | ✅ Đã sửa | `d2e2f3e` | Unit + fake-engine + LibreOffice thật (5 test) pass; `GOOS=windows go vet` pass | Macro không chạy chưa kiểm chứng thủ công (cần file macro thật, để Windows); PowerPoint không có AskToUpdateLinks qua COM; token quyền thấp chưa làm (technical debt) |
+| S13 | ✅ Đã sửa | `d2e2f3e` | Unit + fake-engine + LibreOffice thật (5 test) pass; `GOOS=windows go vet` pass | Macro không chạy chưa kiểm chứng thủ công — 29/11 máy không có Office thật (COM leftover, không WINWORD.EXE) và không LibreOffice; PowerPoint không có AskToUpdateLinks qua COM; token quyền thấp chưa làm (technical debt) |
 | S14 | ✅ Đã sửa | `d64ee3d` | 5 test mới + test cũ pass; full `go test -race ./...` pass | Directory sync best-effort (bỏ qua lỗi); Windows bỏ qua sync thư mục (không hỗ trợ) |
-| S15 | ✅ Đã sửa* | `6bb66c8` | `httptest` (header + no-inline-script) pass; `curl -I` đủ 7 header trên binary thật | *Playwright CHƯA chạy được trên VM này (môi trường chặn tải/chạy Chromium — xem §2 S15); worker trình duyệt chưa kiểm chứng |
-| S16 | ✅ Xong | `fix(security): S4/S16 validate project and kill stored XSS` | Cùng test S4 (validator + gate 512MB); `node --test` 40 pass | Playwright invalid JSON / out-of-range / oversized / hợp lệ chưa chạy (cuối đợt) |
-| S17 | ✅ Xong | `fix(security): S2/S17 authenticate and graceful shutdown` | `TestGracefulShutdownSlowHandler` (handler block 1s hoàn tất); `TestRequestShutdownNonBlocking`; `go test -race ./...` pass | Manual Ctrl+C / Enter / convert lớn rồi shutdown chưa kiểm tra thủ công (mục Windows) |
+| S15 | ✅ Xong | `6bb66c8` | `httptest` (header + no-inline-script) pass; `curl -I` đủ 7 header trên binary thật | — (29/11: e2e server thật 0 CSP violation, 0 console error; pdf.js worker render + export pass) |
+| S16 | ✅ Xong | `fix(security): S4/S16 validate project and kill stored XSS` | Cùng test S4 (validator + gate 512MB); `node --test` 40 pass | — (29/11: e2e invalid JSON / out-of-range / oversized mock / hợp lệ đều pass) |
+| S17 | ✅ Xong | `fix(security): S2/S17 authenticate and graceful shutdown` | `TestGracefulShutdownSlowHandler` (handler block 1s hoàn tất); `TestRequestShutdownNonBlocking`; `go test -race ./...` pass; e2e nút thoát → exit 0 (29/11) | Ctrl+C / Enter manual chưa bấm thử; convert-Office-lớn rồi shutdown chưa chạy được (máy không có Office) — đường optimize 64MB PASS không để temp mới (29/11) |
 
 ## 2. Chi tiết từng mục
 
@@ -462,8 +462,12 @@
   lệ, LO không loại bỏ); `~/.config/libreoffice` không hề được tạo trước và
   sau khi chạy — profile người dùng không bị chạm tới.
 - **Chưa kiểm tra:** macro trong tài liệu thật có chạy hay không — cần file
-  macro-enabled (.docm) và kiểm tra thủ công trên Windows (2 checkbox macro
-  trong checklist S13 cố tình để `[ ]`).
+  macro-enabled và kiểm tra thủ công (2 checkbox macro trong checklist S13
+  cố tình để `[ ]`). **29/11:** máy làm việc Windows không có Office thật —
+  `HKCR\Word.Application\CurVer` trỏ Word 12 nhưng thư mục Office rỗng,
+  không có WINWORD.EXE trên đĩa, COM activation treo vô hạn — và không có
+  LibreOffice. Kế hoạch tạo .doc/.docm macro qua COM không thực thi được →
+  bỏ trống, không tick giả. Cần máy có Office/LibreOffice để chạy mục này.
 
 ### S14 — `saveSafely` không fsync ✅
 - **Nguyên nhân gốc:** `saveSafely` ghi temp rồi rename nguyên tử, nhưng dữ
@@ -645,6 +649,28 @@
   cho đường dẫn Windows; `go test ./pkg/pdfcraft/` pass (11.7s, gồm test
   mới cho URL 3 slash); full suite + `GOOS=linux go build` chạy ở Task 1
   Step 5 (xem progress ledger).
+- **Bộ test cuối đợt (29/11, máy Windows thật — lần đầu có đủ môi trường
+  Go + Node + Playwright + Windows):**
+  - Go: `go vet` pass; `go build` pass; `GOOS=linux go build` pass;
+    `go test -race ./...` pass; `govulncheck`: "No vulnerabilities found.";
+    gofmt sạch ở mức nội dung index (working tree CRLF do `core.autocrlf=true`
+    trên máy — CI checkout LF đã xanh ở job `go`).
+  - Node: `node --test utils/project` pass (todo 0); `sync_web.py --check`
+    OK (12 file).
+  - Playwright **69/69 pass** — gồm 57 test cũ + 12 test bảo mật mới:
+    6 test client-side S4/S16/S9 (`security.spec.js`: XSS name render
+    textContent, color/dataUrl/index/JSON-oversize reject + giữ state,
+    upload 3 file = 9 trang) và 6 test server-thật (`security-server.spec.js`
+    trên Go server port 8903 qua flag mới `ui --no-browser`: token 64-hex
+    trong index + không lộ vào app.js; mọi `/api/*` mang token; iframe bị
+    chặn qua CSP frame-ancestors + ERR_BLOCKED_BY_RESPONSE; core flow
+    upload→export 0 console error + 0 CSP violation; context-menu confirm +
+    token + đổi trạng thái; nút thoát → thông báo + server exit 0).
+  - Kiểm tra thủ công Windows: S6 registry install/uninstall thật PASS;
+    S17 shutdown giữa chừng optimize 64 MB PASS (exit 0, không temp mới);
+    S13 macro KHÔNG kiểm tra được (máy không có Office thật/LibreOffice —
+    xem §2 S13).
+  - **Definition of Done checklist: 8/8 mục `[x]` lần đầu tiên.**
 
 **Bộ test cuối đợt (sau S15, trước khi mở PR):**
 - `cd go; gofmt -w .` → sạch (`gofmt -l` không output); `go vet ./...` pass;
@@ -689,10 +715,11 @@
   tới ~450 MB + input. Để lại làm technical debt (xem §2 S8).
 - **S9/S10:** Playwright upload 1/nhiều file + export flow; cảnh báo xóa file
   đang dùng trên Windows; export 100–300 MB thật — chưa chạy, để cuối đợt.
-- **Chung:** môi trường làm việc là Linux cloud — chưa có LibreOffice,
-  Playwright/Chromium, Windows. Các tiêu chí chỉ kiểm tra thủ công trên
-  Windows (context menu, Office conversion, shutdown, macro) sẽ được ghi rõ
-  từng mục và không đánh dấu `[x]` nếu chưa kiểm tra.
+- **Chung (cập nhật 29/11):** đợt kết thúc chạy trên máy Windows thật có
+  đủ Go + Node + Playwright/Chromium: toàn bộ tiêu chí Playwright đã chạy
+  (69/69) và S6 registry thật + S17 shutdown đã kiểm tra thủ công. Chỉ còn
+  macro Office (S13) không kiểm tra được — máy không có Office thật và
+  không có LibreOffice (xem §2 S13).
 
 ## 6. PR / CI / Merge
 - PR: https://github.com/vmcchooky/pdf-crafting/pull/16
@@ -759,3 +786,26 @@
 - Lưu ý kỹ thuật: lần push fix gosec tạo 2 commit remote cùng nội dung
   (`51fdc00` 08:44:16Z rồi `2f8c69a` 08:44:22Z — `push-files` dường như
   retry nội bộ); head PR là `2f8c69a`, nội dung đúng 37 file.
+
+### Lần 3+ (28–29/11, tiếp tục sau PR #16 được merge vào nhánh audit)
+- PR #16 SAU ĐÓ ĐÃ ĐƯỢC MERGE vào nhánh `audit/security-checklist-2026-11`
+  (commit merge `c519b5a`) sau khi fix CI: `a7bb409` dùng fake soffice cho
+  test S9 (runner CI không có LibreOffice) và `8b5e0b7` sửa tương thích
+  Windows cho test S12/S13 + URL pdfjs worker.
+- Lần 3 — run 46152293810, head `813ae16` (28/11): `go` + `go-sec` XANH
+  (đã hết 2 job đỏ từ lần 2); còn `web` đỏ 1/57 test Playwright
+  `sign-studio.spec.js:423`.
+- Lần 4 — run 46156920920, head `052dfdc` (28/11): thêm upload trace khi
+  web job fail + dump rect vào `expect.poll` (cam kết chẩn đoán, chủ đích
+  để web đỏ). Rect dump kết luận root cause: preview nằm đúng mép fold của
+  panel có scroll, tràn 0.28px dưới đáy vùng nhìn thấy trên Linux (font
+  metrics phân số) — test pass trên Windows.
+- Lần 5 — run 46158068482, head `97e6170` (28/11): thử
+  `scrollIntoViewIfNeeded` — không có tác dụng (Chromium coi 0.28px cắt
+  vẫn là "visible").
+- Lần 6 — run 46158342665, head `1394330` (28/11): `scrollIntoView({block:
+  'center'})` giữ strict assertion → **6/6 job XANH LẦN ĐẦU TIÊN**
+  (go, go-sec, web 57/57, web-sync, qpdf, bench).
+- Sau đó (29/11): bổ sung 12 test e2e bảo mật (S4/S16/S9 client-side +
+  S2/S3/S6/S7/S15 server-thật với flag mới `ui --no-browser`), 69/69 pass
+  local — push cuối cho PR về `main` xem §6 phụ lục cuối file này.
