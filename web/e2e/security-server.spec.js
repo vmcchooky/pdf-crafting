@@ -5,11 +5,14 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const http = require('http');
 
 const APP = 'http://127.0.0.1:8903';
 const APP_8904 = 'http://127.0.0.1:8904';
 const FIXTURE = path.join(__dirname, 'fixtures', 'sample.pdf');
+const GO_DIR = path.join(__dirname, '..', '..', 'go');
+const SERVER_BIN = path.join(os.tmpdir(), 'pdfcraft-e2e-server' + (process.platform === 'win32' ? '.exe' : ''));
 
 function waitForServer(url, timeoutMs) {
   const started = Date.now();
@@ -31,6 +34,16 @@ function waitForServer(url, timeoutMs) {
 }
 
 test.describe('SecurityServer S2/S3/S6/S7/S15 — server thật', () => {
+  // Build binary MỘT LẦN rồi spawn trực tiếp — KHÔNG dùng `go run` cho test
+  // shutdown: trên Linux CI `go run` không exit sau khi binary con đã tắt
+  // (bằng chứng CI 29/11: log binary in "Đã tắt. Cảm ơn..." nhưng event exit
+  // của go run không firing trong 30s).
+  let binReady;
+  test.beforeAll(() => {
+    const { execSync } = require('child_process');
+    binReady = execSync(`go build -o "${SERVER_BIN}" ./cmd/pdfcraft`, { cwd: GO_DIR, stdio: 'pipe' });
+  });
+
   test('S3: token 64-hex được nhúng vào index, không lộ vào asset JS', async ({ page }) => {
     await page.goto(APP + '/');
     const token = await page.evaluate(() =>
@@ -129,10 +142,9 @@ test.describe('SecurityServer S2/S3/S6/S7/S15 — server thật', () => {
 
   test('S2: nút thoát hiện thông báo và tắt server graceful (instance riêng 8904)', async ({ page }) => {
     test.setTimeout(120000);
+    await binReady;
     const { spawn } = require('child_process');
-    const child = spawn('go', ['run', './cmd/pdfcraft', 'ui', '--port', '8904', '--no-browser'], {
-      cwd: path.join(__dirname, '..', '..', 'go'),
-    });
+    const child = spawn(SERVER_BIN, ['ui', '--port', '8904', '--no-browser']);
     const serverLog = [];
     child.stdout.on('data', (d) => serverLog.push(d.toString()));
     child.stderr.on('data', (d) => serverLog.push(d.toString()));
