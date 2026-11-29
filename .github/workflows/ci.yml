@@ -113,12 +113,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
       - run: |
           node --check web/app.js
           node --check web/utils.js
-          node --test web/tests/utils.test.js
+          node --test web/tests/*.test.js
       - working-directory: web
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
           npx playwright test
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: web/test-results/
+          retention-days: 7
