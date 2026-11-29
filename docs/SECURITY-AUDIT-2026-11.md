@@ -52,7 +52,7 @@ khẩu/nội dung tài liệu, không đưa thư viện mới vào runtime nếu
    - `GOOS=windows GOARCH=amd64 go build ./...` (nếu môi trường là Linux/macOS)
    - `govulncheck ./...`
    - `python scripts/sync_web.py --check`
-   - `node --test web/tests/utils.test.js`
+   - `node --test web/tests/`
    - `cd web && npx playwright test` (Chromium)
 5. **Không dùng `os.Exit` trong handler HTTP** hoặc trong goroutine xử lý request.
 6. **Mọi dữ liệu từ file/HTTP là untrusted.** Không nối chuỗi vào `innerHTML`,
@@ -669,7 +669,7 @@ Thứ tự này ưu tiên chặn mất dữ liệu và các lỗ hổng có th�
 | `cd go && GOOS=windows GOARCH=amd64 go build ./...` | pass (nếu chạy trên non-Windows) |
 | `cd go && govulncheck ./...` | 0 vulnerability trong code gọi tới |
 | `python scripts/sync_web.py --check` | OK, 11 files in sync |
-| `node --test web/tests/utils.test.js` | pass, gồm test validator mới |
+| `node --test web/tests/` | pass, gồm test validator mới + pdfjs |
 | `cd web && npx playwright test` | pass toàn bộ, không CSP violation |
 | `curl -I http://127.0.0.1:<port>/` | có security headers |
 | `curl -H "Host: evil.example:<port>" ...` | 403/421 |
