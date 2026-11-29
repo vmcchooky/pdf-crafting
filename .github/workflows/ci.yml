@@ -119,7 +119,7 @@ jobs:
       - run: |
           node --check web/app.js
           node --check web/utils.js
-          node --test web/tests/
+          node --test web/tests/*.test.js
       - working-directory: web
         run: |
           npm install --no-audit --no-fund
