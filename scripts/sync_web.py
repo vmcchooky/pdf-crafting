@@ -39,6 +39,23 @@ FILES = [
     "vendor/pdf.worker.min.mjs",
     "vendor/fflate.umd.js",
     "vendor/fflate.LICENSE.txt",
+    # Webfonts tự host (offline-first): subset vietnamese + latin cho
+    # chữ ký/con dấu. Sinh bằng scripts/fetch-webfonts.py.
+    "fonts/alex-brush-400-latin.woff2",
+    "fonts/alex-brush-400-vietnamese.woff2",
+    "fonts/caveat-600-latin.woff2",
+    "fonts/caveat-600-vietnamese.woff2",
+    "fonts/caveat-700-latin.woff2",
+    "fonts/caveat-700-vietnamese.woff2",
+    "fonts/dancing-script-600-latin.woff2",
+    "fonts/dancing-script-600-vietnamese.woff2",
+    "fonts/great-vibes-400-latin.woff2",
+    "fonts/great-vibes-400-vietnamese.woff2",
+    "fonts/montserrat-600-latin.woff2",
+    "fonts/montserrat-600-vietnamese.woff2",
+    "fonts/pacifico-400-latin.woff2",
+    "fonts/pacifico-400-vietnamese.woff2",
+    "fonts/LICENSE.md",
 ]
 
 

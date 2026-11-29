@@ -106,6 +106,36 @@ test.describe('Sign Studio redesign', () => {
     expect(fontRequests).toEqual([]);
   });
 
+  test('signature fonts are self-hosted and actually load with Vietnamese glyphs', async ({ page }) => {
+    await page.goto('/web/index.html');
+    const faces = await page.evaluate(async () => {
+      // document.fonts CHỈ chứa face được khai báo qua @font-face — font
+      // hệ thống/fallback không bao giờ xuất hiện ở đây. Load với chuỗi
+      // tiếng Việt rồi yêu cầu status === 'loaded' (file woff2 local đã
+      // được fetch + parse thành công).
+      const wanted = ['Dancing Script', 'Great Vibes', 'Alex Brush', 'Caveat', 'Pacifico', 'Montserrat'];
+      const probes = [
+        "700 16px 'Dancing Script'", "400 16px 'Great Vibes'", "400 16px 'Alex Brush'",
+        "700 16px 'Caveat'", "400 16px 'Pacifico'", "700 16px 'Montserrat'",
+      ];
+      await Promise.all(probes.map((s) => document.fonts.load(s, 'Nguyễn Văn An Ễ Ờ Ư').catch(() => {})));
+      await document.fonts.ready;
+      const out = {};
+      for (const name of wanted) {
+        const matched = [...document.fonts].filter((f) => f.family.replace(/["']/g, '') === name);
+        out[name] = {
+          declared: matched.length > 0,
+          loaded: matched.some((f) => f.status === 'loaded'),
+        };
+      }
+      return out;
+    });
+    for (const [name, st] of Object.entries(faces)) {
+      expect(st.declared, `${name} phải được khai báo qua @font-face`).toBe(true);
+      expect(st.loaded, `${name} phải load thành công từ file nhúng`).toBe(true);
+    }
+  });
+
   test('official stamp supports square border, radius slider and lean presets', async ({ page }) => {
     await page.goto('/web/index.html');
     await page.setInputFiles('#fileInput', FIXTURE);
